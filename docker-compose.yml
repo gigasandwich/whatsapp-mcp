@@ -1,0 +1,41 @@
+services:
+  bridge:
+    build: ./whatsapp-bridge
+    restart: unless-stopped
+    tty: true # QR code only prints on a tty
+    environment:
+      WHATSAPP_BRIDGE_PORT: ${WHATSAPP_BRIDGE_PORT:-8080}
+      WHATSAPP_DEVICE_NAME: ${WHATSAPP_DEVICE_NAME:-VITA}
+      WHATSAPP_AUTO_DOWNLOAD_MEDIA: ${WHATSAPP_AUTO_DOWNLOAD_MEDIA:-true}
+      FORWARD_SELF: ${FORWARD_SELF:-false}
+      WEBHOOK_ENABLED: ${WEBHOOK_ENABLED:-false}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      WHATSAPP_BRIDGE_TOKEN: ${WHATSAPP_BRIDGE_TOKEN:-}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - wa-store:/app/store
+    ports:
+      # mcp shares this container's network, so its port is published here
+      - "127.0.0.1:${WHATSAPP_MCP_PORT:-8000}:8000"
+
+  mcp:
+    build: ./whatsapp-mcp-server
+    restart: unless-stopped
+    depends_on:
+      - bridge
+    # bridge only listens on 127.0.0.1, so mcp has to share its network
+    network_mode: "service:bridge"
+    environment:
+      WHATSAPP_MCP_TRANSPORT: http
+      WHATSAPP_MCP_HOST: 0.0.0.0
+      WHATSAPP_MCP_PORT: "8000"
+      WHATSAPP_API_URL: http://127.0.0.1:${WHATSAPP_BRIDGE_PORT:-8080}/api
+      WHATSAPP_DB_PATH: /data/store/messages.db
+      WHATSMEOW_DB_PATH: /data/store/whatsapp.db
+      WHATSAPP_BRIDGE_TOKEN: ${WHATSAPP_BRIDGE_TOKEN:-}
+      WHISPER_MODEL: ${WHISPER_MODEL:-}
+    volumes:
+      - wa-store:/data/store
+
+volumes:
+  wa-store:
