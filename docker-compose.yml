@@ -1,6 +1,8 @@
 services:
   bridge:
     build: ./whatsapp-bridge
+    container_name: vita-ai
+    networks: [default, ts]
     restart: unless-stopped
     tty: true # QR code only prints on a tty
     environment:
@@ -36,6 +38,11 @@ services:
       WHISPER_MODEL: ${WHISPER_MODEL:-}
     volumes:
       - wa-store:/data/store
+
+networks:
+  ts:
+    external: true
+    name: ${TS_NETWORK:-vita}
 
 volumes:
   wa-store:
