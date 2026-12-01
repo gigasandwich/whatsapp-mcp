@@ -51,3 +51,28 @@ def resolve_port(value: str | None) -> int:
     if not 1 <= port <= 65535:
         raise ValueError(f"Invalid WHATSAPP_MCP_PORT={value!r}; must be between 1 and 65535") from None
     return port
+
+
+LOOPBACK_HOSTS = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+
+
+def resolve_allowed_hosts(value: str | None) -> list[str]:
+    """Parse WHATSAPP_MCP_ALLOWED_HOSTS, a comma-separated list of public hostnames.
+
+    Hostnames only (no scheme, no port), e.g. "vita-1.taild3204f.ts.net".
+    Unset or blank returns an empty list.
+    """
+    return [h.strip().lower() for h in (value or "").split(",") if h.strip()]
+
+
+def build_allowed_hosts_and_origins(hostnames: list[str]) -> tuple[list[str], list[str]]:
+    """Expand hostnames into Host-header and Origin patterns, keeping loopback allowed.
+
+    Each hostname matches with or without a port. Origins are https only.
+    """
+    hosts = list(LOOPBACK_HOSTS)
+    origins = ["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"]
+    for name in hostnames:
+        hosts += [name, f"{name}:*"]
+        origins += [f"https://{name}", f"https://{name}:*"]
+    return hosts, origins

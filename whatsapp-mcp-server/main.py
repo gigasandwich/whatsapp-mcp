@@ -5,11 +5,18 @@ import tempfile
 from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP, Image
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 
 import media_preview
 import transcription
-from mcp_config import resolve_host, resolve_port, resolve_transport
+from mcp_config import (
+    build_allowed_hosts_and_origins,
+    resolve_allowed_hosts,
+    resolve_host,
+    resolve_port,
+    resolve_transport,
+)
 from parent_watchdog import install_stdio_parent_watchdog
 from whatsapp import (
     MESSAGES_DB_PATH,
@@ -614,6 +621,17 @@ if __name__ == "__main__":
         if transport != "stdio":
             mcp.settings.host = resolve_host(os.getenv("WHATSAPP_MCP_HOST"))
             mcp.settings.port = resolve_port(os.getenv("WHATSAPP_MCP_PORT"))
+            # Behind a reverse proxy (e.g. Tailscale Funnel) the Host header is the public
+            # hostname, which the SDK's DNS-rebinding protection rejects (421). Allow the
+            # listed hostnames explicitly; loopback stays allowed.
+            allowed_names = resolve_allowed_hosts(os.getenv("WHATSAPP_MCP_ALLOWED_HOSTS"))
+            if allowed_names:
+                hosts, origins = build_allowed_hosts_and_origins(allowed_names)
+                mcp.settings.transport_security = TransportSecuritySettings(
+                    enable_dns_rebinding_protection=True,
+                    allowed_hosts=hosts,
+                    allowed_origins=origins,
+                )
             # stdout is reserved for the protocol on stdio; log startup to stderr.
             print(
                 f"WhatsApp MCP server listening on {mcp.settings.host}:{mcp.settings.port} via {transport}",
