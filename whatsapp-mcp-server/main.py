@@ -10,6 +10,7 @@ from pydantic import Field
 
 import media_preview
 import transcription
+from http_compat import McpCompatMiddleware
 from mcp_config import (
     build_allowed_hosts_and_origins,
     resolve_allowed_hosts,
@@ -644,4 +645,17 @@ if __name__ == "__main__":
 
     if transport == "stdio":
         install_stdio_parent_watchdog("WHATSAPP_PARENT_WATCHDOG_S", parent_pid=parent_pid)
-    mcp.run(transport=transport)
+    if transport == "streamable-http":
+        # Run the app ourselves so the compat middleware (GET 405 + request log) wraps it.
+        import uvicorn
+
+        app = mcp.streamable_http_app()
+        app.add_middleware(McpCompatMiddleware, path=mcp.settings.streamable_http_path)
+        uvicorn.run(
+            app,
+            host=mcp.settings.host,
+            port=mcp.settings.port,
+            log_level=mcp.settings.log_level.lower(),
+        )
+    else:
+        mcp.run(transport=transport)
