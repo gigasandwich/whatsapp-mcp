@@ -42,7 +42,7 @@ services:
 networks:
   ts:
     external: true
-    name: ${TS_NETWORK:-vita}
+    name: ${TS_NETWORK:-edge}
 
 volumes:
   wa-store:
