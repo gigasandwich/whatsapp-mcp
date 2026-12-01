@@ -13,6 +13,7 @@ import transcription
 from mcp_config import (
     build_allowed_hosts_and_origins,
     resolve_allowed_hosts,
+    resolve_allowed_origins,
     resolve_host,
     resolve_port,
     resolve_transport,
@@ -625,8 +626,9 @@ if __name__ == "__main__":
             # hostname, which the SDK's DNS-rebinding protection rejects (421). Allow the
             # listed hostnames explicitly; loopback stays allowed.
             allowed_names = resolve_allowed_hosts(os.getenv("WHATSAPP_MCP_ALLOWED_HOSTS"))
-            if allowed_names:
-                hosts, origins = build_allowed_hosts_and_origins(allowed_names)
+            allowed_origins = resolve_allowed_origins(os.getenv("WHATSAPP_MCP_ALLOWED_ORIGINS"))
+            if allowed_names or allowed_origins:
+                hosts, origins = build_allowed_hosts_and_origins(allowed_names, allowed_origins)
                 mcp.settings.transport_security = TransportSecuritySettings(
                     enable_dns_rebinding_protection=True,
                     allowed_hosts=hosts,

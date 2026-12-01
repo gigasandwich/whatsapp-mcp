@@ -65,14 +65,27 @@ def resolve_allowed_hosts(value: str | None) -> list[str]:
     return [h.strip().lower() for h in (value or "").split(",") if h.strip()]
 
 
-def build_allowed_hosts_and_origins(hostnames: list[str]) -> tuple[list[str], list[str]]:
+def resolve_allowed_origins(value: str | None) -> list[str]:
+    """Parse WHATSAPP_MCP_ALLOWED_ORIGINS, a comma-separated list of full origins.
+
+    Each entry is scheme + host (+ optional port), e.g. "https://claude.ai".
+    Unset or blank returns an empty list.
+    """
+    return [o.strip().rstrip("/").lower() for o in (value or "").split(",") if o.strip()]
+
+
+def build_allowed_hosts_and_origins(
+    hostnames: list[str], extra_origins: list[str] | None = None
+) -> tuple[list[str], list[str]]:
     """Expand hostnames into Host-header and Origin patterns, keeping loopback allowed.
 
-    Each hostname matches with or without a port. Origins are https only.
+    Each hostname matches with or without a port. Origins derived from hostnames are
+    https only; extra_origins (e.g. https://claude.ai) are appended as given.
     """
     hosts = list(LOOPBACK_HOSTS)
     origins = ["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"]
     for name in hostnames:
         hosts += [name, f"{name}:*"]
         origins += [f"https://{name}", f"https://{name}:*"]
+    origins += extra_origins or []
     return hosts, origins
