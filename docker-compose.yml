@@ -31,6 +31,7 @@ services:
       WHATSAPP_MCP_TRANSPORT: http
       WHATSAPP_MCP_HOST: 0.0.0.0
       WHATSAPP_MCP_PORT: "8000"
+      WHATSAPP_MCP_ALLOWED_HOSTS: ${WHATSAPP_MCP_ALLOWED_HOSTS:-}
       WHATSAPP_API_URL: http://127.0.0.1:${WHATSAPP_BRIDGE_PORT:-8080}/api
       WHATSAPP_DB_PATH: /data/store/messages.db
       WHATSMEOW_DB_PATH: /data/store/whatsapp.db
